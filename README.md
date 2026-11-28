@@ -8,7 +8,7 @@ Responde sobre a liga, o processo seletivo, as regras de participação e o cert
 
 ![HTML](https://img.shields.io/badge/HTML%20%2B%20JS-puro-0000e6?style=flat-square)
 ![Claude](https://img.shields.io/badge/IA-Claude-182aca?style=flat-square)
-![Sem dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-060c86?style=flat-square)
+![Vercel](https://img.shields.io/badge/deploy-Vercel%20gr%C3%A1tis-060c86?style=flat-square)
 
 </div>
 
@@ -32,16 +32,62 @@ Responde sobre a liga, o processo seletivo, as regras de participação e o cert
 
 ```mermaid
 flowchart LR
-    P([Pergunta]) --> M{IA disponível?}
-    M -- sim --> C[Claude + base de conhecimento]
-    M -- não --> K[Busca por palavras-chave<br/>nas respostas prontas]
+    P([Pergunta]) --> S["/api/chat<br/>(Vercel ou site da liga)"]
+    S -- ok --> C[Claude Haiku 5.5<br/>+ base de conhecimento]
+    S -- "sem chave, sem créditos<br/>ou fora do ar" --> K[Modo offline:<br/>respostas prontas]
     C --> R([Resposta])
     K --> R
 ```
 
-O `build.py` junta o `template.html` (a interface) com o `base-de-conhecimento.md` (o que o bot sabe) e gera o `index.html`, um arquivo único e sem dependências.
+A página tenta três caminhos, nesta ordem:
 
-No modo IA, cada pergunta vai para o Claude junto com as regras do assistente e a base inteira. As regras são: responder em português, ser curto, usar só a base e nunca inventar datas, nomes ou vagas. As últimas mensagens da conversa também vão junto, para ele entender perguntas de acompanhamento como "e se eu faltar?".
+1. **Dentro do claude.ai** (como artifact): usa o Claude da própria pessoa.
+2. **Num servidor com a rota `/api/chat`** (Vercel ou o site da liga): a rota chama a API do Claude com a chave guardada no servidor.
+3. **Em qualquer outro caso**: modo offline, com respostas prontas por palavra-chave.
+
+Se a IA falhar no meio do caminho (por exemplo, quando os créditos acabam), a página passa sozinha para o modo offline. **O chat nunca fica fora do ar e nunca gera cobrança além do crédito que existir na conta.**
+
+## Publicando de graça (Vercel)
+
+Você precisa de duas contas gratuitas. Só o dono de cada conta pode criá-las.
+
+**1. Chave da API do Claude**
+1. Crie uma conta em [console.anthropic.com](https://console.anthropic.com). Contas novas recebem créditos grátis para testar a API.
+2. Em **API Keys**, crie uma chave e copie (começa com `sk-ant-`).
+3. **Não cadastre cartão nem ative recarga automática.** Assim o gasto nunca passa dos créditos grátis: quando eles acabam, o bot continua no ar no modo offline.
+
+**2. Deploy na Vercel**
+1. Entre em [vercel.com](https://vercel.com) com sua conta do GitHub. O plano Hobby é gratuito.
+2. **Add New → Project** e importe este repositório. Não precisa mudar nenhuma configuração.
+3. Em **Environment Variables**, adicione `ANTHROPIC_API_KEY` com a chave do passo 1.
+4. Clique em **Deploy**. Em um minuto, o chat fica em `https://<nome-do-projeto>.vercel.app`.
+
+Para trocar ou tirar a chave, edite a variável na Vercel e faça um novo deploy. Sem a chave, o site continua funcionando no modo offline.
+
+### Quanto custa
+
+| Item | Valor |
+| --- | --- |
+| Modelo | Claude Haiku 5.5: US$ 0,10 por milhão de tokens de entrada e US$ 0,50 por milhão de saída |
+| Uma pergunta | cerca de US$ 0,0007, com regras, base e histórico. Fica menos com o cache da base |
+| Mil perguntas | cerca de US$ 0,70 |
+| Vercel Hobby | grátis |
+
+### Proteções contra picos
+
+- Até **20 perguntas a cada 10 minutos por pessoa** (por IP). Depois disso, o bot pede para esperar.
+- Respostas curtas (no máximo 800 tokens), histórico de até 12 mensagens e perguntas de até 1.000 caracteres.
+- A base de conhecimento vai em cache, então cada pergunta repetida sai mais barata.
+- O teto real é o crédito da conta: sem recarga automática, não existe cobrança surpresa.
+
+## No site da liga (Next.js)
+
+A rota foi escrita no formato que o Next.js também entende. Para colocar o chat em `lina.facom.ufu.br`:
+
+1. Copie `api/chat.js` para `app/api/chat/route.js` e `api/_prompt.js` para `app/api/chat/_prompt.js`.
+2. Rode `npm install @anthropic-ai/sdk` no projeto do site.
+3. Coloque `ANTHROPIC_API_KEY` nas variáveis de ambiente do servidor.
+4. Sirva o `index.html` numa página do site, por exemplo em `public/chat/index.html`, ou transforme a interface num componente.
 
 ## Estrutura
 
@@ -50,24 +96,30 @@ assistente-lina/
 ├── index.html                # o chatbot pronto (gerado pelo build.py)
 ├── template.html             # interface: HTML, CSS e JS
 ├── base-de-conhecimento.md   # tudo o que o bot sabe sobre a LINA
-├── build.py                  # junta template + base → index.html
+├── regras-do-assistente.md   # como o bot deve responder
+├── api/
+│   ├── chat.js               # rota /api/chat (Vercel ou Next.js)
+│   └── _prompt.js            # regras + base para o servidor (gerado pelo build.py)
+├── build.py                  # gera index.html e api/_prompt.js
+├── dev-server.mjs            # servidor local para testes
 └── demo/                     # vídeo e imagem do README
 ```
 
 ## Rodando localmente
 
 ```bash
-python build.py                 # gera o index.html
-python -m http.server 8000      # abre em http://localhost:8000
+npm install
+python build.py
+npm run dev                     # http://localhost:3000
 ```
 
-Rodando localmente, o chat funciona no **modo offline**. O modo com IA usa o Claude quando a página é publicada como artifact no [claude.ai](https://claude.ai).
+Sem `ANTHROPIC_API_KEY`, o chat abre no modo offline. Com a variável definida, usa a IA.
 
 ## Atualizando o que o bot sabe
 
-1. Edite o [`base-de-conhecimento.md`](base-de-conhecimento.md). Por exemplo, quando sair um edital novo, troque as datas e as vagas.
+1. Edite o [`base-de-conhecimento.md`](base-de-conhecimento.md) (por exemplo, quando sair um edital novo) ou o [`regras-do-assistente.md`](regras-do-assistente.md).
 2. Rode `python build.py`.
-3. Publique o `index.html` de novo.
+3. Faça commit e push. A Vercel publica a nova versão sozinha.
 
 As respostas do modo offline ficam no array `FAQ`, dentro do `template.html`.
 
@@ -84,7 +136,8 @@ Quando as fontes discordam (por exemplo, 12h ou 16h semanais), vale o que está 
 
 ## Próximos passos
 
-- [ ] Colocar o chat no site da liga: uma rota `/api/chat` no Next.js chamando a API do Claude, mais um botão flutuante com esta interface.
+- [ ] Publicar na Vercel para a liga testar.
+- [ ] Colocar o chat no site da liga (veja a seção "No site da liga").
 - [ ] Atualizar a base quando sair o próximo edital.
 - [ ] Levar o mesmo bot para o WhatsApp ou o Discord da liga.
 

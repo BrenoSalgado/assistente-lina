@@ -1,0 +1,12 @@
+{
+  "name": "assistente-lina",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gerar": "python build.py",
+    "dev": "node dev-server.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}

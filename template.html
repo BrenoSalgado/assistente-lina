@@ -146,6 +146,7 @@ textarea:focus,button:focus-visible,.chip:focus-visible{outline:3px solid #c7d2f
 </aside>
 </div>
 
+<script type="text/plain" id="regras">__REGRAS__</script>
 <script type="text/plain" id="kb">__KB__</script>
 <script>
 {
@@ -224,25 +225,44 @@ function add(who, text){
   return b;
 }
 
-let sample = null, history = [], busy = null;
+// Três modos: 'claude' (dentro do claude.ai, pela capability sample),
+// 'server' (site com a rota /api/chat) e 'offline' (respostas prontas).
+let mode = 'offline', sample = null, history = [], busy = null;
 const today = new Date().toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'});
-const RULES = `Você é o Assistente da LINA, o chatbot oficial de dúvidas da LINA (Liga de Robótica e Inteligência Artificial da FACOM-UFU). Hoje é ${today}.
-Regras:
-- Responda em português do Brasil, de forma curta, simpática e direta (normalmente 2 a 6 frases ou uma lista curta). Trate a pessoa por "você".
-- Use SOMENTE a base de conhecimento abaixo para fatos sobre a LINA. Se a resposta não estiver nela, diga que não tem essa informação e indique o e-mail lina@facom.ufu.br. Nunca invente datas, nomes, cargos, vagas, links ou regras.
-- Sobre o processo seletivo: o ciclo 2026-02 já terminou; não afirme que há inscrições abertas. Se perguntarem quando abre o próximo, diga que a data ainda não foi divulgada e que, pelo regimento, ocorre nas três primeiras semanas do semestre letivo.
-- Pode dar dicas gerais de estudo para a prova (com base no conteúdo e na bibliografia da base), mas deixe claro que o próximo edital pode mudar o conteúdo.
-- Para assuntos sem relação com a liga, responda em uma frase que você só ajuda com dúvidas sobre a LINA.
-- Formatação: texto simples; pode usar **negrito** e listas com "- ". Sem títulos, tabelas ou emojis.
+const RULES = $('#regras').textContent.trim() + `\nHoje é ${today}.\n\nBASE DE CONHECIMENTO:\n` + KB;
 
-BASE DE CONHECIMENTO:
-${KB}`;
-
-function setMode(on){
-  sample = on;
-  note.innerHTML = on
+function setMode(m){
+  mode = m;
+  note.innerHTML = m !== 'offline'
     ? 'Respostas geradas por IA a partir dos documentos da LINA. Confirme informações importantes em <a href="https://lina.facom.ufu.br" target="_blank" rel="noopener">lina.facom.ufu.br</a>.'
     : 'Modo offline: respostas prontas, escolhidas por palavras-chave. Dúvidas? <a href="mailto:lina@facom.ufu.br">lina@facom.ufu.br</a>';
+}
+
+// Erro que leva para o modo offline (servidor sem chave, créditos esgotados, etc.)
+class Down extends Error {}
+
+async function viaClaude(msgs, signal, onText){
+  const all = [{role:'user', content:RULES + '\n\nEntendeu as regras?'}, {role:'assistant', content:'Entendi. Vou responder só com base na base de conhecimento da LINA.'}, ...msgs];
+  try {
+    const r = await sample(all, {cache:false, signal, onText:({text}) => onText(text)});
+    return r.text || '';
+  } catch (e){
+    if (e && e.code === 'not_granted') throw new Down();
+    if (e && e.code === 'rate_limited') throw new Error('limite');
+    throw e;
+  }
+}
+
+async function viaServer(msgs, signal, onText){
+  let r;
+  try { r = await fetch('/api/chat', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({messages:msgs}), signal}); }
+  catch (e){ if (signal.aborted) throw e; throw new Down(); }
+  if (r.status === 429){ const j = await r.json().catch(() => ({})); if (j.error === 'limite') throw new Error('limite'); throw new Down(); }
+  if (!r.ok || !r.body) throw new Down();
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let text = '';
+  for (;;){ const {done, value} = await reader.read(); if (done) break; text += dec.decode(value, {stream:true}); onText(text); }
+  return text;
 }
 
 async function ask(text){
@@ -250,21 +270,23 @@ async function ask(text){
   if (!text || busy) return;
   add('me', text);
   q.value = ''; grow();
-  if (!sample){ add('bot', offline(text)); return; }
+  if (mode === 'offline'){ add('bot', offline(text)); return; }
   history.push({role:'user', content:text});
   const b = add('bot', ''); b.classList.add('wait'); b.textContent = 'Pensando';
   busy = new AbortController(); send.textContent = 'Parar';
-  const msgs = [{role:'user', content:RULES + '\n\nEntendeu as regras?'}, {role:'assistant', content:'Entendi. Vou responder só com base na base de conhecimento da LINA.'}, ...history.slice(-12)];
+  const show = t => { b.classList.remove('wait'); b.innerHTML = md(t); log.scrollTop = log.scrollHeight; };
   try {
-    const r = await sample(msgs, {cache:false, signal:busy.signal, onText:({text}) => { b.classList.remove('wait'); b.innerHTML = md(text); log.scrollTop = log.scrollHeight; }});
-    b.classList.remove('wait'); b.innerHTML = md(r.text || '');
-    history.push({role:'assistant', content:r.text || ''});
+    const go = mode === 'claude' ? viaClaude : viaServer;
+    const answer = await go(history.slice(-12), busy.signal, show);
+    show(answer || 'Não consegui responder agora. Tente de novo ou escreva para lina@facom.ufu.br.');
+    history.push({role:'assistant', content:answer});
   } catch (e){
     b.classList.remove('wait');
-    if (e && e.name === 'AbortError' || busy.signal.aborted){ b.innerHTML = md((e && e.text) || '*Resposta interrompida.*'); history.pop(); }
-    else if (e && e.code === 'not_granted'){ setMode(null); history = []; b.innerHTML = md(offline(text)); }
-    else if (e && e.code === 'rate_limited'){ b.innerHTML = md('Muitas perguntas seguidas. Espere um pouco e tente de novo.'); history.pop(); }
-    else { b.innerHTML = md('Não consegui responder agora. Tente de novo em instantes ou escreva para lina@facom.ufu.br.'); history.pop(); }
+    history.pop();
+    if (busy.signal.aborted) b.innerHTML = md((e && e.text) || '*Resposta interrompida.*');
+    else if (e instanceof Down){ setMode('offline'); history = []; b.innerHTML = md(offline(text)); }
+    else if (e && e.message === 'limite') b.innerHTML = md('Muitas perguntas seguidas. Espere alguns minutos e tente de novo.');
+    else b.innerHTML = md('Não consegui responder agora. Tente de novo em instantes ou escreva para lina@facom.ufu.br.');
   } finally { busy = null; send.textContent = 'Enviar'; }
 }
 
@@ -279,10 +301,17 @@ q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.pr
 $('#f').addEventListener('submit', e => { e.preventDefault(); if (busy) busy.abort(); else ask(q.value); });
 $('#reset').addEventListener('click', () => { if (busy) busy.abort(); history = []; log.querySelectorAll('.msg:not(#hello)').forEach(n => n.remove()); q.focus(); });
 
-setMode(null);
+setMode('offline');
 note.textContent = 'Carregando o assistente…';
 const use = window.claude && window.claude.use;
-(use ? Promise.resolve(window.claude.use('sample')).catch(() => null) : Promise.resolve(null)).then(s => setMode(s || null));
+const pSample = use ? Promise.resolve(window.claude.use('sample')).catch(() => null) : Promise.resolve(null);
+const pServer = location.protocol.startsWith('http')
+  ? fetch('/api/chat', {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => !!(j && j.ok)).catch(() => false)
+  : Promise.resolve(false);
+Promise.all([pSample, pServer]).then(([s, srv]) => {
+  if (s){ sample = s; setMode('claude'); }
+  else setMode(srv ? 'server' : 'offline');
+});
 }
 </script>
 </body>
