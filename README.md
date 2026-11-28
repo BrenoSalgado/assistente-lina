@@ -14,8 +14,6 @@ Responde sobre a liga, o processo seletivo, as regras de participação e o cert
 
 ## Demonstração
 
-<video src="https://github.com/BrenoSalgado/lina-chatbot/raw/main/demo/chatlina-demo.mp4" controls muted width="100%"></video>
-
 <p align="center">
   <a href="https://youtu.be/0H5kRkBHMJg"><img src="demo/capa.png" alt="Assistente da LINA respondendo perguntas sobre a liga" width="100%"></a>
   <br>
@@ -48,7 +46,7 @@ No modo IA, cada pergunta vai para o Claude junto com as regras do assistente e 
 ## Estrutura
 
 ```
-lina-chatbot/
+assistente-lina/
 ├── index.html                # o chatbot pronto (gerado pelo build.py)
 ├── template.html             # interface: HTML, CSS e JS
 ├── base-de-conhecimento.md   # tudo o que o bot sabe sobre a LINA
