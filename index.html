@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente LINA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, institucional e acolhedor: a recepção da liga para calouros
+   IDEA o balcão de dúvidas da LINA, com a mesma cara do site oficial
+   PICTURE a própria conversa, ocupando a tela, com o símbolo da LINA como avatar
+   COLOUR papel branco, tinta #0a1033, azul elétrico #0000e6; ciano, laranja e magenta das divisões
+   TYPE Sora (títulos) + Inter Tight (texto), como no site
+   LAYOUT faixa azul-escura no topo; chat à esquerda e painel de atalhos à direita no laptop; no celular só o chat */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070b26);--panel:light-dark(#f2f3fb,#0f1540);--ink:light-dark(#0a1033,#e9ebff);--soft:light-dark(#4a5078,#a9afd6);
+--line:light-dark(#0a10331f,#ffffff1f);--blue:light-dark(#0000e6,#5b6bff);--band:#060c86;--bot:light-dark(#f2f3fb,#141b4d);
+--m1:light-dark(#182aca,#7d8bff);--m2:light-dark(#060c86,#c3c9ff);
+--ia:light-dark(#007a8a,#00bfd9);--r:light-dark(#ac5820,#e9782c);--ml:light-dark(#bb25bb,#e82ee8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+.top{background:var(--band);color:#fff;display:flex;align-items:center;gap:14px;padding:12px max(3vw,16px);flex:none}
+.top svg.lock{height:30px;width:auto;flex:none;--m1:#fff;--m2:#aab4ff}
+.top .t{display:flex;flex-direction:column;line-height:1.2;border-left:1px solid #ffffff40;padding-left:14px}
+.top .t b{font:600 16px Sora,sans-serif}
+.top .t span{font-size:13px;color:#c9cffc}
+.top .new{margin-left:auto;background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer;white-space:nowrap}
+.top .new:hover{background:#ffffff1a}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+.chat{display:flex;flex-direction:column;min-height:0}
+.log{flex:1;overflow-y:auto;padding:28px max(3vw,16px) 12px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.msg{display:flex;gap:10px;max-width:760px;width:100%}
+.msg.me{align-self:flex-end;justify-content:flex-end}
+.av{width:34px;height:34px;flex:none;border-radius:10px;background:var(--panel);display:grid;place-items:center}
+.av svg{width:24px;height:20px}
+.b{padding:12px 16px;border-radius:16px;background:var(--bot);max-width:100%;overflow-wrap:anywhere}
+.me .b{background:var(--blue);color:#fff;border-bottom-right-radius:4px;max-width:85%}
+.bot .b{border-top-left-radius:4px}
+.b p{margin:0 0 8px}.b p:last-child,.b ul:last-child{margin-bottom:0}
+.b ul{margin:0 0 8px;padding-left:20px}.b li{margin:2px 0}
+.b.wait{color:var(--soft)}
+.b.wait::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:currentColor;animation:p 1s infinite alternate}
+@keyframes p{from{opacity:.2}to{opacity:1}}
+.hello h1{font:700 clamp(26px,4vw,36px)/1.08 Sora,sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.hello p{margin:0 0 14px;color:var(--soft);max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;min-height:42px;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.chip i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c,var(--blue))}
+.bar{flex:none;padding:10px max(3vw,16px) 14px;border-top:1px solid var(--line)}
+form{display:flex;gap:8px;align-items:flex-end;max-width:800px}
+textarea{flex:1;resize:none;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 14px;font-size:16px;line-height:1.4;max-height:140px;min-height:46px}
+textarea:focus,button:focus-visible,.chip:focus-visible{outline:3px solid #c7d2fe;outline-offset:1px;border-color:var(--blue)}
+.send{background:var(--blue);color:#fff;border:0;border-radius:14px;min-width:46px;height:46px;padding:0 16px;cursor:pointer;font-weight:600}
+.send:disabled{opacity:.45;cursor:default}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0;max-width:800px}
+.side{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:24px 20px;display:flex;flex-direction:column;gap:22px}
+.side h2{font:600 15px Sora,sans-serif;margin:0 0 10px}
+.side .chips{flex-direction:column}
+.side .chip{width:100%;border-radius:12px}
+.div{display:grid;gap:8px}
+.div div{display:flex;gap:10px;align-items:baseline}
+.div b{font:600 14px Sora,sans-serif;color:var(--c);white-space:nowrap}
+.div span{font-size:14px;color:var(--soft)}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px}
+.card p{margin:0 0 6px}.card p:last-child{margin:0}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:color-mix(in oklab,var(--r) 18%,transparent);color:var(--r)}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+@media(max-width:600px){.top{gap:10px}.top .t{padding-left:10px}.top .t b{font-size:14px}.top .new{padding:6px 12px;font-size:14px}.top .t span{display:none}.top svg.lock{height:24px}.log{padding-top:18px}.me .b{max-width:92%}}
+@media(prefers-reduced-motion:reduce){.b.wait::after{animation:none}.log{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="mk" viewBox="0 0 239.14 197.75">
+<g fill="var(--m1)"><path d="M104.11,58.11h3.4c4.6,0,8.32,3.73,8.32,8.32v8.51c0,4.6-3.73,8.32-8.32,8.32h-16.61c-4.6,0-8.32-3.73-8.32-8.32v-8.51c0-4.6-3.73-8.32-8.32-8.32h-7.81c-4.6,0-8.32-3.73-8.32-8.32v-4.34c0-4.6-3.73-8.32-8.32-8.32h-3.6c-7.43,0-11.14-9.01-5.86-14.24L60.99,2.41c1.56-1.54,3.66-2.41,5.86-2.41h40.66c4.6,0,8.32,3.73,8.32,8.32v9.96c0,4.6-3.73,8.32-8.32,8.32h-3.4c-4.6,0-8.32,3.73-8.32,8.32v14.86c0,4.6,3.73,8.32,8.32,8.32Z"/><path d="M239.14,68.06v45.24c0,4.6-3.73,8.32-8.32,8.32h-28.69c-4.6,0-8.32-3.73-8.32-8.32v-21.71c0-4.6-3.73-8.32-8.32-8.32h-14.84c-4.6,0-8.32-3.73-8.32-8.32v-11.32c0-2.22.89-4.35,2.46-5.91l4.42-4.38c1.56-1.55,3.67-2.41,5.86-2.41h10.42c4.6,0,8.32-3.73,8.32-8.32v-2.96c0-7.4,8.93-11.12,14.18-5.91l28.69,28.43c1.58,1.56,2.47,3.69,2.47,5.91Z"/><path d="M188.91,18.29v19.42c0,4.6-3.73,8.32-8.32,8.32h-7.54c-2.19,0-4.3.87-5.86,2.41l-7.3,7.23c-1.58,1.56-2.47,3.69-2.47,5.91v13.37c0,4.6-3.73,8.32-8.32,8.32h-20.04c-4.6,0-8.32-3.73-8.32-8.32v-13.41c0-4.6-3.73-8.32-8.32-8.32h-3.39c-4.6,0-8.32-3.73-8.32-8.32v-5.06c0-4.6,3.73-8.32,8.32-8.32h3.39c4.6,0,8.32-3.73,8.32-8.32v-14.85c0-4.6,3.73-8.32,8.32-8.32h41.47c2.19,0,4.3.87,5.86,2.41l10.06,9.96c1.58,1.56,2.47,3.69,2.47,5.91Z"/></g>
+<g fill="var(--m2)"><path d="M222.86,140.76l-19.4,19.22c-1.56,1.54-3.66,2.41-5.86,2.41h-16.37c-4.6,0-8.32,3.73-8.32,8.32v18.72c0,4.6-3.73,8.32-8.32,8.32h0c-2.19,0-4.3-.87-5.86-2.41l-31.86-31.56c-3.29-3.26-3.29-8.57,0-11.83l23.24-23.02c1.56-1.54,3.66-2.41,5.86-2.41h61.04c7.44,0,11.14,9.01,5.86,14.24Z"/><path d="M77.69,71.32v12.9c0,2.22-.89,4.35-2.46,5.91l-28.97,28.71-.35.35h-24.74c-2.19,0-4.3-.87-5.86-2.41l-12.84-12.72c-1.58-1.56-2.47-3.69-2.47-5.91v-31.82c0-2.22.89-4.35,2.46-5.91l16.13-15.99c1.56-1.55,3.67-2.41,5.86-2.41h20.45c4.6,0,8.32,3.73,8.32,8.32v4.34c0,4.6,3.73,8.32,8.32,8.32h7.81c4.6,0,8.32,3.73,8.32,8.32Z"/><path d="M188.91,96.82v16.49c0,4.6-3.73,8.32-8.32,8.32h-26.63c-2.19,0-4.3.87-5.86,2.41l-28.06,27.81c-1.56,1.54-3.66,2.41-5.86,2.41h-28.73c-2.19,0-4.3-.87-5.86-2.41l-23.88-23.66c-3.29-3.26-3.29-8.57,0-11.83l25.69-25.46c1.56-1.54,3.66-2.41,5.86-2.41h93.33c4.6,0,8.32,3.73,8.32,8.32Z"/></g>
+</symbol>
+</svg>
+
+<header class="top">
+<svg class="lock" viewBox="0 0 661.6 197.75" role="img" aria-label="LINA">
+<use href="#mk" width="239.14" height="197.75"/>
+<g fill="#fff"><path d="M287.72,134.51l.97,1.04c7.15,7.67,12.12,12.02,22.6,12.02h64.1c.15,0,.28-.12.28-.28v-20.2c0-.15-.12-.28-.28-.28h-67.67c-5.22,0-9.46-4.24-9.46-9.46V51.26c0-2.05-1.66-3.71-3.71-3.71h-16.08c-.16,0-.29.14-.28.3.35,3.71.06,41.15.03,62.49-.01,8.97,3.38,17.62,9.5,24.18Z"/><path d="M414.75,147.57V47.55h-17.39c-2,0-3.63,1.61-3.65,3.61-.15,17.92.08,96.42.08,96.42h20.96Z"/><path d="M453.69,147.57v-74.82c0-2.16,1.75-3.91,3.91-3.91h43.82c9.7,0,17.57,7.87,17.57,17.57v61.16h20.2v-63.53c0-5.57-2.2-10.92-6.12-14.88l-15.21-15.35c-3.97-4.01-9.38-6.26-15.02-6.26h-36.15c-5.83,0-11.41,2.38-15.44,6.6l-11.76,12.3c-3.94,4.11-6.13,9.59-6.11,15.28.05,19.83.14,66.02-.02,65.85h20.34Z"/><path d="M655.48,69.16l-15.21-15.35c-3.97-4.01-9.38-6.26-15.02-6.26h-36.15c-5.83,0-11.41,2.38-15.44,6.6l-11.76,12.3c-3.94,4.11-6.13,9.59-6.11,15.28.05,19.83.14,66.02-.02,65.85h20.34v-27.42h65.3v27.42h20.2v-63.53c0-5.57-2.2-10.92-6.12-14.88ZM641.4,98.86h-65.3v-26.11c0-2.16,1.75-3.91,3.91-3.91h43.82c9.7,0,17.57,7.87,17.57,17.57v12.45Z"/></g>
+</svg>
+<div class="t"><b>Assistente da LINA</b><span>Liga de Robótica e IA · FACOM-UFU</span></div>
+<button class="new" id="reset" type="button">Nova conversa</button>
+</header>
+
+<div class="wrap">
+<main class="chat">
+<div class="log" id="log" aria-live="polite">
+<div class="msg bot hello" id="hello">
+<div class="av"><svg><use href="#mk"/></svg></div>
+<div class="b">
+<h1>Oi! Tire suas dúvidas sobre a LINA.</h1>
+<p>Respondo sobre a liga, o processo seletivo, as regras de participação e o certificado, com base no site, no edital e no estatuto.</p>
+<div class="chips" id="chips"></div>
+</div>
+</div>
+</div>
+<div class="bar">
+<form id="f">
+<label for="q" style="position:absolute;left:-9999px">Sua pergunta</label>
+<textarea id="q" rows="1" placeholder="Pergunte algo sobre a LINA…" maxlength="1000"></textarea>
+<button class="send" id="send" type="submit" aria-label="Enviar">Enviar</button>
+</form>
+<p class="note" id="note">Carregando o assistente…</p>
+</div>
+</main>
+
+<aside class="side">
+<section>
+<h2>Perguntas rápidas</h2>
+<div class="chips" id="side-chips"></div>
+</section>
+<section>
+<h2>Divisões</h2>
+<div class="div">
+<div style="--c:var(--ia)"><b>LINA-IA</b><span>Inteligência Artificial</span></div>
+<div style="--c:var(--r)"><b>LINA-R</b><span>Robótica</span></div>
+<div style="--c:var(--ml)"><b>LINA-ML</b><span>Machine Learning</span></div>
+</div>
+</section>
+<section>
+<h2>Processo seletivo</h2>
+<div class="card">
+<p><span class="st">Encerrado</span></p>
+<p>O ciclo 2026-02 terminou em outubro. A próxima data ainda não saiu: o regimento prevê seleção nas três primeiras semanas do semestre.</p>
+</div>
+</section>
+<section>
+<h2>Contato</h2>
+<div class="card">
+<p><a href="mailto:lina@facom.ufu.br">lina@facom.ufu.br</a></p>
+<p><a href="https://lina.facom.ufu.br" target="_blank" rel="noopener">lina.facom.ufu.br</a></p>
+<p><a href="https://www.linkedin.com/company/lina-ufu/" target="_blank" rel="noopener">LinkedIn da LINA</a></p>
+</div>
+</section>
+</aside>
+</div>
+
+<script type="text/plain" id="kb"># Base de conhecimento: LINA (Liga de Robótica e IA, FACOM-UFU)
+
+Fontes: site oficial (lina.facom.ufu.br), Edital 01/2026, Projeto da Liga, Minuta do Estatuto e Regimento das Ligas Acadêmicas da FACOM (Resolução CONFACOM nº 24, de 28/07/2025).
+Quando as fontes divergem, vale o que está no site oficial.
+
+## O que é a LINA
+- Nome: LINA, Liga de Robótica e Inteligência Artificial (às vezes escrita "Liga Acadêmica de Inteligência Artificial e Robótica"). Documentos mais antigos, como a minuta do estatuto e o Edital 01/2026, usam o nome "Sinapse" / "SINAPSE-UFU" para a mesma liga.
+- Liga acadêmica da Faculdade de Computação (FACOM) da Universidade Federal de Uberlândia (UFU), criada e organizada por estudantes de graduação sob coordenação pedagógica de docentes da FACOM.
+- Associação científica livre, sem fins lucrativos, apartidária e sem vínculo religioso, de duração ilimitada: a diretoria muda a cada ano, a liga continua.
+- Vinculada ao Colegiado de Extensão da FACOM-UFU e registrada como Programa de Extensão no SIEX. As atividades são extracurriculares: podem dialogar com disciplinas da graduação, mas nunca as substituem.
+- Lema do site: "Inteligência Artificial e Robótica além da grade curricular."
+- Site: https://lina.facom.ufu.br. LinkedIn: https://www.linkedin.com/company/lina-ufu/
+
+## Objetivo
+Aprofundamento teórico e prático em Inteligência Artificial, Robótica e áreas correlatas: desenvolver sistemas inteligentes, dominar ferramentas atuais e fortalecer as competências de base (matemática, estatística, algoritmos, programação e inglês). A ideia é formar pessoas com conhecimento bem acima do que as disciplinas da grade oferecem, com senso crítico e ético sobre o que se constrói.
+
+A liga se apoia no tripé ensino, pesquisa e extensão:
+- Ensino: reuniões semanais (mínimo de 40 horas por semestre), estudo de bibliografia indicada por tutores e coordenadores, projetos propostos por docentes, membros ou parceiros.
+- Pesquisa: leitura e debate de artigos atuais, produção científica (artigos, protótipos, apresentações em congressos).
+- Extensão: mínimo de 60 horas por ano; cursos, oficinas e palestras para a universidade e a comunidade externa; parcerias com escolas, ONGs, órgãos públicos e empresas para entregar software e soluções; alfabetização tecnológica no ensino básico.
+- A cada 2 anos a liga organiza um simpósio, jornada ou encontro acadêmico aberto a outras ligas e instituições.
+
+## Divisões
+- LINA-IA: Divisão de Inteligência Artificial
+- LINA-R: Divisão de Robótica
+- LINA-ML: Divisão de Machine Learning
+
+## O que a liga faz
+- Competições: hackathons, maratonas de programação, olimpíadas científicas, competições de machine learning (Kaggle e parecidas), torneios de robótica, desafios de inovação.
+- Editais internos para escolher projetos (propostos por docentes, membros ou parceiros externos).
+- Grupos de estudo temáticos (presenciais e online), trilhas guiadas com monitoria de membros experientes e peer-teaching.
+- Oficinas e bootcamps: matemática, probabilidade e estatística, algoritmos, programação, aprendizado de máquina e robótica.
+- Leitura crítica: debate mensal de artigos de ponta.
+- Formação ética permanente: viés algorítmico, responsabilidade, transparência, uso responsável de dados e inclusão digital.
+- Visitas técnicas a laboratórios, empresas e universidades; mobilidade acadêmica nacional e internacional.
+
+## Pessoas
+- Professores orientadores (FACOM-UFU): Prof. Alexsandro Santos Soares, Prof. Daniel Duarte Abdala, Prof. Igor Natal, Prof. Leonardo Muttoni.
+- Orientadores externos: Prof. Jair Rocha, Prof. Edmar Isaias.
+- Membros listados no site: Gabriel Fernandes, Leonardo Cardoso, Bruno Lacerra, Marya Ysabella, Rafael Lemos, Davi Faria, André Polimanti. O site não informa o cargo de cada um nem quem é presidente.
+- Estrutura: tutor e coordenadores pedagógicos (docentes); Presidência (presidente e vice); diretorias de Secretaria, Comunicação e Presença Digital, Recursos Humanos e Tesouraria; coordenações de Projeto, Pesquisa, Ensino e Extensão.
+- A diretoria é eleita todo ano (mandato de 1 ano, até duas reeleições). Qualquer membro efetivo pode se candidatar. Presidente, vice e secretário precisam ser alunos de graduação da FACOM.
+
+## Processo seletivo
+### Situação atual
+O último processo seletivo foi o do ciclo 2026-02 (Edital 01/2026), com inscrições em setembro de 2026 e início das atividades em 07/10/2026. Ele já terminou. A data do próximo processo ainda não foi divulgada. Pelo regimento, os processos seletivos acontecem semestral ou anualmente, nas três primeiras semanas do semestre letivo. Para saber quando abre, acompanhe o site e o LinkedIn da liga ou escreva para lina@facom.ufu.br.
+
+### Como funcionou o último (Edital 01/2026), como referência
+- Vagas: pelo menos 20, sendo 18 para integrantes juniores e 2 para Marketing.
+- Inscrição gratuita, só pelo formulário online no site (não por e-mail).
+- Quem pode se inscrever: alunos com matrícula regular em curso de graduação da FACOM-UFU. Alunos de outras unidades da UFU (membro efetivo externo) não entraram nesse edital; o regimento prevê essa categoria, limitada a 40% do quadro, e cada edital decide se abre.
+- Disponibilidade mínima: 16 horas por semana, sem conflitar com disciplinas obrigatórias.
+- Etapas: 1) inscrição pelo formulário; 2) prova classificatória com questões objetivas (vale 30 pontos); 3) entrevista com membros atuais e/ou coordenador; 4) resultado em ordem decrescente de desempenho. Também há análise de currículo e histórico (eventos, cursos, projetos, mesmo fora da liga).
+- Critérios da entrevista e avaliação: interesse e motivação (30 pontos), conhecimentos técnicos básicos (30), disponibilidade e comprometimento (20), trabalho em equipe (10), comunicação e proatividade (10).
+- Desempate: maior disponibilidade de tempo, melhor entrevista, maior percentual do curso concluído.
+- Conteúdo da prova de Robótica e IA: conceitos de circuitos; lógica de programação em C/C++ e Python; microcontroladores e eletrônica básica; noções de matemática para IA; raciocínio lógico.
+- Bibliografia sugerida (Robótica e IA): "Introdução à Robótica", de Maja J. Matarić (disponível online pela biblioteca da UFU), e "Inteligência Artificial: uma abordagem moderna", de Stuart Russell e Peter Norvig.
+- Conteúdo da prova de Marketing: branding, gestão de redes sociais, ferramentas de design (Canva, Adobe) e métricas de engajamento.
+- Lista de espera: quem fica fora das vagas pode ser chamado em até 12 meses.
+- Recurso: até 48 horas após o resultado, só pelo e-mail oficial, com assunto "RECURSO - NOME DO CANDIDATO" e justificativa. Julgado pelos membros mais antigos e professores orientadores; decisão final.
+- Cronograma de 2026, como publicado no site: 11/09 abertura das inscrições; 22/09 encerramento; 24/09 prova; 25/09 resultado da prova e agendamento das entrevistas; 28 a 30/09 entrevistas; 01/10 resultado final; até 05/10 recursos; 07/10 início das atividades.
+
+### Depois de aprovado
+- Período de experiência de 3 meses, com feedback mensal da diretoria. Avaliação por assiduidade, entrega de tarefas e proatividade; abaixo de 70% da pontuação, a pessoa é desligada.
+- Permanência mínima esperada de 1 ano; máximo de 3 anos como membro efetivo discente.
+
+## Regras de participação
+- Presença obrigatória em 100% das assembleias e reuniões deliberativas.
+- Frequência mínima de 75% nas demais atividades (lista de presença). Abaixo disso, desligamento automático.
+- Participação ativa em pelo menos 2 projetos por semestre.
+- Faltas: justificativa por escrito, com documento, entregue ao Secretário-Geral em até 7 dias. Valem problemas de saúde, falecimento na família, licença maternidade/paternidade e participação em evento científico (com certificado). Outros casos são avaliados em assembleia. Há 15 minutos de tolerância para a lista de presença.
+- Desligamento também pode ocorrer por baixa participação, descumprimento das normas, conduta inadequada ou antiética, ou não cumprir a carga horária. Advertências formais são aplicadas pela Diretoria de RH; mais de uma advertência leva à exclusão.
+- Trancamento: é possível trancar a vaga quando outra atividade exigir afastamento, com documentação junto à Coordenação de Extensão e seguindo as Normas de Graduação da UFU.
+- Conduta: plágio de código, algoritmos, artigos ou projetos é proibido; o uso de IA generativa deve ser declarado e servir de apoio ao aprendizado; dados sensíveis não podem ser divulgados sem autorização; equipamentos do laboratório devem ser usados com cuidado.
+
+## Certificado e benefícios
+- Quem cumpre 1 ano com a frequência mínima (75%) recebe declaração/certificado, emitido pelos sistemas institucionais e assinado pelo tutor e pelo coordenador de extensão. Constam cargo, carga horária anual e datas.
+- Conta como horas complementares.
+- Cada estudante só pode ser certificado por uma liga por ano. A LINA não proíbe participar de duas ligas, mas o certificado é de uma só.
+- Quem é excluído da liga perde o direito ao certificado.
+- Outros benefícios: projetos reais, incentivo à produção científica, participação em eventos e competições.
+
+## Custos
+Participar não custa nada: a inscrição é gratuita e não há mensalidade. A liga pode buscar patrocínios, doações e parcerias para financiar materiais, eventos e viagens.
+
+## Contato e endereço
+- E-mail: lina@facom.ufu.br (dúvidas em geral e recursos; inscrição não é feita por e-mail).
+- Site: https://lina.facom.ufu.br
+- LinkedIn: https://www.linkedin.com/company/lina-ufu/
+- Endereço: Faculdade de Computação (FACOM), UFU, Campus Santa Mônica, Av. João Naves de Ávila, 2121, Santa Mônica, Uberlândia - MG, CEP 38408-100. O site também cita o Campus Araras, em Monte Carmelo - MG (Rodovia LMG-746, km 01, CEP 38500-000).
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const log = $('#log'), q = $('#q'), send = $('#send'), note = $('#note');
+const KB = $('#kb').textContent.trim();
+
+const SUGG = [
+  ['O que é a LINA?', 'var(--blue)'],
+  ['Quando abre o próximo processo seletivo?', 'var(--r)'],
+  ['O que cai na prova?', 'var(--ia)'],
+  ['Quantas horas por semana preciso ter?', 'var(--ml)'],
+  ['Dá certificado? Conta como horas complementares?', 'var(--blue)'],
+  ['Posso entrar sendo de outro curso?', 'var(--r)']
+];
+
+const FAQ = [
+  {k:['o que e','sobre a lina','que liga','lina e','o que voces'], a:'A **LINA (Liga de Robótica e Inteligência Artificial)** é uma liga acadêmica da FACOM-UFU, criada e organizada por estudantes de graduação sob coordenação de professores da faculdade.\n\nO foco é aprofundar IA, Robótica e áreas correlatas além da grade curricular, pelo tripé **ensino, pesquisa e extensão**. É gratuita, sem fins lucrativos e vinculada ao Colegiado de Extensão da FACOM.'},
+  {k:['divis','area','robotica','machine learning',' ml','lina-ia','lina-r'], a:'A LINA tem três divisões:\n- **LINA-IA**: Inteligência Artificial\n- **LINA-R**: Robótica\n- **LINA-ML**: Machine Learning'},
+  {k:['quando','abre','proximo','inscri','processo seletivo','edital','entrar na liga','como entro','como faco para entrar','seletivo'], a:'O último processo seletivo (ciclo 2026-02) já terminou: as inscrições foram em setembro e as atividades começaram em 07/10/2026.\n\nA data do próximo **ainda não foi divulgada**. Pelo regimento, a seleção acontece nas **três primeiras semanas do semestre letivo**. Fique de olho em https://lina.facom.ufu.br e no LinkedIn da liga, ou escreva para **lina@facom.ufu.br**.'},
+  {k:['outro curso','outra unidade','quem pode','requisito','pre-requisito','preciso ser','de fora','externo'], a:'No último edital, só puderam se inscrever **alunos de graduação da FACOM-UFU**, com disponibilidade mínima de **16 horas por semana**.\n\nAlunos de outras unidades da UFU não entraram nesse edital. O regimento prevê a vaga de membro efetivo externo (até 40% do quadro), e cada edital decide se abre.'},
+  {k:['prova','cai','conteudo','estudar','bibliografia','livro','etapa','entrevista','selecao'], a:'No último processo, a seleção teve: inscrição pelo formulário, **prova objetiva** (30 pontos), **entrevista** e análise de currículo.\n\nConteúdo da prova de Robótica e IA:\n- conceitos de circuitos\n- lógica de programação em C/C++ e Python\n- microcontroladores e eletrônica básica\n- noções de matemática para IA\n- raciocínio lógico\n\nBibliografia sugerida: *Introdução à Robótica* (Maja Matarić, online na biblioteca da UFU) e *Inteligência Artificial: uma abordagem moderna* (Russell e Norvig). A vaga de Marketing tem prova de branding, redes sociais, design e métricas.'},
+  {k:['hora','tempo','dedica','semana','carga'], a:'O último edital pediu **no mínimo 16 horas por semana**, sem conflitar com disciplinas obrigatórias. A liga também tem reuniões semanais de ensino (40 horas por semestre) e pelo menos 60 horas de extensão por ano.'},
+  {k:['falta','faltar','justific','presenca','frequencia'], a:'As regras de presença são:\n- **100%** nas assembleias e reuniões deliberativas\n- **75%** no mínimo nas demais atividades; abaixo disso o desligamento é automático\n\nPara justificar uma falta, entregue por escrito, com documento, ao Secretário-Geral em até **7 dias**. Valem saúde, falecimento na família, licença maternidade/paternidade e evento científico.'},
+  {k:['certificado','complementar','declaracao','certifica'], a:'Sim. Quem fica **1 ano** com frequência mínima de **75%** recebe declaração/certificado pelos sistemas da UFU, com cargo, carga horária anual e datas. **Conta como horas complementares.**\n\nCada estudante só pode ser certificado por uma liga por ano, e quem é excluído perde o direito ao certificado.'},
+  {k:['duas ligas','outra liga','mais de uma liga'], a:'A LINA não proíbe participar de outra liga, mas o **certificado vale para só uma liga por ano**.'},
+  {k:['custa','custo','pagar','gratuit','taxa','mensalidade','preco','dinheiro'], a:'Não custa nada: a inscrição é **gratuita** e não há mensalidade.'},
+  {k:['trancar','tranca','afast','intercambio'], a:'Sim, dá para **trancar a vaga** quando outra atividade exigir afastamento, com documentação junto à Coordenação de Extensão e seguindo as Normas de Graduação da UFU.'},
+  {k:['professor','orientador','tutor','equipe','membro','quem faz parte','presidente','diretoria'], a:'Professores orientadores: **Alexsandro Santos Soares, Daniel Duarte Abdala, Igor Natal e Leonardo Muttoni**. Orientadores externos: **Jair Rocha e Edmar Isaias**.\n\nNo site aparecem também os membros Gabriel Fernandes, Leonardo Cardoso, Bruno Lacerra, Marya Ysabella, Rafael Lemos, Davi Faria e André Polimanti. O site não informa os cargos de cada um.'},
+  {k:['atividade','o que faz','projeto','competi','hackathon','kaggle','oficina','grupo de estudo','evento'], a:'A LINA participa de competições (hackathons, maratonas de programação, Kaggle, torneios de robótica), roda grupos de estudo e trilhas com monitoria, faz oficinas e bootcamps, debate artigos todo mês, discute ética em IA e faz visitas técnicas. Na extensão, leva cursos e projetos para a comunidade, inclusive escolas.'},
+  {k:['contato','email','e-mail','falar com','instagram','linkedin','endereco','onde fica','localiza'], a:'- E-mail: **lina@facom.ufu.br**\n- Site: https://lina.facom.ufu.br\n- LinkedIn: https://www.linkedin.com/company/lina-ufu/\n- Endereço: FACOM-UFU, Campus Santa Mônica, Av. João Naves de Ávila, 2121, Uberlândia - MG'},
+  {k:['experiencia','aprovad','depois que entr','permanen','quanto tempo','minimo de'], a:'Quem é aprovado passa por um **período de experiência de 3 meses**, com feedback mensal. A avaliação considera assiduidade, entrega de tarefas e proatividade; abaixo de 70% da pontuação, a pessoa é desligada.\n\nA permanência esperada é de no mínimo **1 ano**, e o máximo como membro efetivo é **3 anos**.'},
+  {k:['marketing','design','comunicacao','rede social','redes sociais'], a:'O último edital teve **2 vagas de Marketing**. A prova cobrou noções de branding, gestão de redes sociais, ferramentas de design (Canva, Adobe) e métricas de engajamento.'},
+  {k:['recurso','contestar','discordo do resultado'], a:'O recurso pode ser enviado em até **48 horas** após o resultado, só pelo e-mail **lina@facom.ufu.br**, com o assunto "RECURSO - NOME DO CANDIDATO" e a justificativa.'}
+];
+
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function offline(text){
+  const t = ' ' + norm(text) + ' ';
+  let best = null, score = 0;
+  for (const f of FAQ){
+    let s = 0;
+    for (const k of f.k) if (t.includes(k)) s += k.length > 6 ? 2 : 1;
+    if (s > score){ score = s; best = f; }
+  }
+  return best ? best.a : 'Não achei isso nas informações que tenho. Tente perguntar de outro jeito, ou escreva para **lina@facom.ufu.br**.';
+}
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function md(src){
+  const inline = s => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https:\/\/[^\s<)]+[^\s<).,;:!?])/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>')
+    .replace(/(^|[\s(>])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g, '$1<a href="mailto:$2">$2</a>');
+  let html = '', list = false;
+  for (const raw of src.split('\n')){
+    const line = raw.trim();
+    const li = line.match(/^[-*•]\s+(.*)/) || line.match(/^\d+[.)]\s+(.*)/);
+    if (li){ if (!list){ html += '<ul>'; list = true; } html += '<li>' + inline(li[1]) + '</li>'; continue; }
+    if (list){ html += '</ul>'; list = false; }
+    if (line) html += '<p>' + inline(line.replace(/^#+\s*/, '')) + '</p>';
+  }
+  return html + (list ? '</ul>' : '');
+}
+
+function add(who, text){
+  const m = document.createElement('div');
+  m.className = 'msg ' + who;
+  m.innerHTML = (who === 'bot' ? '<div class="av"><svg><use href="#mk"/></svg></div>' : '') + '<div class="b"></div>';
+  const b = m.lastChild;
+  if (who === 'me') b.textContent = text; else b.innerHTML = md(text);
+  log.appendChild(m);
+  log.scrollTop = log.scrollHeight;
+  return b;
+}
+
+let sample = null, history = [], busy = null;
+const today = new Date().toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'});
+const RULES = `Você é o Assistente da LINA, o chatbot oficial de dúvidas da LINA (Liga de Robótica e Inteligência Artificial da FACOM-UFU). Hoje é ${today}.
+Regras:
+- Responda em português do Brasil, de forma curta, simpática e direta (normalmente 2 a 6 frases ou uma lista curta). Trate a pessoa por "você".
+- Use SOMENTE a base de conhecimento abaixo para fatos sobre a LINA. Se a resposta não estiver nela, diga que não tem essa informação e indique o e-mail lina@facom.ufu.br. Nunca invente datas, nomes, cargos, vagas, links ou regras.
+- Sobre o processo seletivo: o ciclo 2026-02 já terminou; não afirme que há inscrições abertas. Se perguntarem quando abre o próximo, diga que a data ainda não foi divulgada e que, pelo regimento, ocorre nas três primeiras semanas do semestre letivo.
+- Pode dar dicas gerais de estudo para a prova (com base no conteúdo e na bibliografia da base), mas deixe claro que o próximo edital pode mudar o conteúdo.
+- Para assuntos sem relação com a liga, responda em uma frase que você só ajuda com dúvidas sobre a LINA.
+- Formatação: texto simples; pode usar **negrito** e listas com "- ". Sem títulos, tabelas ou emojis.
+
+BASE DE CONHECIMENTO:
+${KB}`;
+
+function setMode(on){
+  sample = on;
+  note.innerHTML = on
+    ? 'Respostas geradas por IA a partir dos documentos da LINA. Confirme informações importantes em <a href="https://lina.facom.ufu.br" target="_blank" rel="noopener">lina.facom.ufu.br</a>.'
+    : 'Modo offline: respostas prontas, escolhidas por palavras-chave. Dúvidas? <a href="mailto:lina@facom.ufu.br">lina@facom.ufu.br</a>';
+}
+
+async function ask(text){
+  text = text.trim();
+  if (!text || busy) return;
+  add('me', text);
+  q.value = ''; grow();
+  if (!sample){ add('bot', offline(text)); return; }
+  history.push({role:'user', content:text});
+  const b = add('bot', ''); b.classList.add('wait'); b.textContent = 'Pensando';
+  busy = new AbortController(); send.textContent = 'Parar';
+  const msgs = [{role:'user', content:RULES + '\n\nEntendeu as regras?'}, {role:'assistant', content:'Entendi. Vou responder só com base na base de conhecimento da LINA.'}, ...history.slice(-12)];
+  try {
+    const r = await sample(msgs, {cache:false, signal:busy.signal, onText:({text}) => { b.classList.remove('wait'); b.innerHTML = md(text); log.scrollTop = log.scrollHeight; }});
+    b.classList.remove('wait'); b.innerHTML = md(r.text || '');
+    history.push({role:'assistant', content:r.text || ''});
+  } catch (e){
+    b.classList.remove('wait');
+    if (e && e.name === 'AbortError' || busy.signal.aborted){ b.innerHTML = md((e && e.text) || '*Resposta interrompida.*'); history.pop(); }
+    else if (e && e.code === 'not_granted'){ setMode(null); history = []; b.innerHTML = md(offline(text)); }
+    else if (e && e.code === 'rate_limited'){ b.innerHTML = md('Muitas perguntas seguidas. Espere um pouco e tente de novo.'); history.pop(); }
+    else { b.innerHTML = md('Não consegui responder agora. Tente de novo em instantes ou escreva para lina@facom.ufu.br.'); history.pop(); }
+  } finally { busy = null; send.textContent = 'Enviar'; }
+}
+
+const chip = ([t, c]) => `<button class="chip" type="button" style="--c:${c}"><i></i>${esc(t)}</button>`;
+$('#chips').innerHTML = SUGG.map(chip).join('');
+$('#side-chips').innerHTML = SUGG.map(chip).join('');
+document.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) ask(c.textContent); });
+
+function grow(){ q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; }
+q.addEventListener('input', grow);
+q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); ask(q.value); } });
+$('#f').addEventListener('submit', e => { e.preventDefault(); if (busy) busy.abort(); else ask(q.value); });
+$('#reset').addEventListener('click', () => { if (busy) busy.abort(); history = []; log.querySelectorAll('.msg:not(#hello)').forEach(n => n.remove()); q.focus(); });
+
+setMode(null);
+note.textContent = 'Carregando o assistente…';
+const use = window.claude && window.claude.use;
+(use ? Promise.resolve(window.claude.use('sample')).catch(() => null) : Promise.resolve(null)).then(s => setMode(s || null));
+}
+</script>
+</body>
+</html>
