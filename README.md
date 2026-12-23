@@ -14,7 +14,9 @@ Responde sobre a liga, o processo seletivo, as regras de participação e o cert
 
 ## Teste agora
 
-**[brenosalgado.github.io/assistente-lina](https://brenosalgado.github.io/assistente-lina/)** (modo offline, com respostas prontas)
+**[assistente-lina.vercel.app](https://assistente-lina.vercel.app)** (com IA)
+
+Versão reserva, só com respostas prontas: [brenosalgado.github.io/assistente-lina](https://brenosalgado.github.io/assistente-lina/)
 
 ## Demonstração
 
@@ -122,7 +124,7 @@ Sem `GEMINI_API_KEY` nem `ANTHROPIC_API_KEY`, o chat abre no modo offline. Com u
 
 1. Edite o [`base-de-conhecimento.md`](base-de-conhecimento.md) (por exemplo, quando sair um edital novo) ou o [`regras-do-assistente.md`](regras-do-assistente.md).
 2. Rode `python build.py`.
-3. Faça commit e push. O GitHub Pages e a Vercel publicam a nova versão sozinhos.
+3. Faça commit e push. O GitHub Pages publica a nova versão sozinho. A Vercel só faz isso se o projeto estiver conectado a este repositório; sem a conexão, é preciso enviar os arquivos de novo.
 
 As respostas do modo offline ficam no array `FAQ`, dentro do `template.html`.
 
@@ -140,7 +142,7 @@ Quando as fontes discordam (por exemplo, 12h ou 16h semanais), vale o que está 
 ## Próximos passos
 
 - [x] Publicar o modo offline no GitHub Pages.
-- [ ] Publicar na Vercel com IA para a liga testar.
+- [x] Publicar na Vercel com IA para a liga testar.
 - [ ] Colocar o chat no site da liga (veja a seção "No site da liga").
 - [ ] Atualizar a base quando sair o próximo edital.
 - [ ] Levar o mesmo bot para o WhatsApp ou o Discord da liga.
