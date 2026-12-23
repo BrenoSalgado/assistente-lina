@@ -1,5 +1,5 @@
 // Servidor local para testar: serve a página e a rota /api/chat.
-// Uso: ANTHROPIC_API_KEY=... node dev-server.mjs   (sem a chave, o chat fica no modo offline)
+// Uso: ANTHROPIC_API_KEY=... node dev-server.mjs   (ou GEMINI_API_KEY; sem chave, o chat fica no modo offline)
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";

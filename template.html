@@ -234,12 +234,14 @@ const RULES = $('#regras').textContent.trim() + `\nHoje é ${today}.\n\nBASE DE 
 function setMode(m){
   mode = m;
   note.innerHTML = m !== 'offline'
-    ? 'Respostas geradas por IA a partir dos documentos da LINA. Confirme informações importantes em <a href="https://lina.facom.ufu.br" target="_blank" rel="noopener">lina.facom.ufu.br</a>.'
+    ? 'Respostas geradas por IA a partir dos documentos da LINA. Confirme informações importantes em <a href="https://lina.facom.ufu.br" target="_blank" rel="noopener">lina.facom.ufu.br</a>.' + (m === 'server' ? ' Não envie dados pessoais.' : '')
     : 'Modo offline: respostas prontas, escolhidas por palavras-chave. Dúvidas? <a href="mailto:lina@facom.ufu.br">lina@facom.ufu.br</a>';
 }
 
 // Erro que leva para o modo offline (servidor sem chave, créditos esgotados, etc.)
 class Down extends Error {}
+// IA sem cota no momento: responde esta pergunta offline e tenta a IA na próxima.
+class Busy extends Error {}
 
 async function viaClaude(msgs, signal, onText){
   const all = [{role:'user', content:RULES + '\n\nEntendeu as regras?'}, {role:'assistant', content:'Entendi. Vou responder só com base na base de conhecimento da LINA.'}, ...msgs];
@@ -258,7 +260,7 @@ async function viaServer(msgs, signal, onText){
   try { r = await fetch('/api/chat', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({messages:msgs}), signal}); }
   catch (e){ if (signal.aborted) throw e; throw new Down(); }
   if (r.status === 429){ const j = await r.json().catch(() => ({})); if (j.error === 'limite') throw new Error('limite'); throw new Down(); }
-  if (!r.ok || !r.body) throw new Down();
+  if (!r.ok || !r.body){ const j = await r.json().catch(() => ({})); throw j.error === 'ia_ocupada' ? new Busy() : new Down(); }
   const reader = r.body.getReader(), dec = new TextDecoder();
   let text = '';
   for (;;){ const {done, value} = await reader.read(); if (done) break; text += dec.decode(value, {stream:true}); onText(text); }
@@ -285,6 +287,7 @@ async function ask(text){
     history.pop();
     if (busy.signal.aborted) b.innerHTML = md((e && e.text) || '*Resposta interrompida.*');
     else if (e instanceof Down){ setMode('offline'); history = []; b.innerHTML = md(offline(text)); }
+    else if (e instanceof Busy) b.innerHTML = md('*A IA está ocupada agora. Esta é uma resposta pronta:*\n\n' + offline(text));
     else if (e && e.message === 'limite') b.innerHTML = md('Muitas perguntas seguidas. Espere alguns minutos e tente de novo.');
     else b.innerHTML = md('Não consegui responder agora. Tente de novo em instantes ou escreva para lina@facom.ufu.br.');
   } finally { busy = null; send.textContent = 'Enviar'; }
